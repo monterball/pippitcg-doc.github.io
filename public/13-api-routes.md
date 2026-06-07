@@ -2,7 +2,59 @@
 
 [← Mục lục](../README.md)
 
-## Resource routes (ngoài layout HTML)
+## Dành cho ai
+
+- **Người chơi** — các API này chạy **ngầm** khi bạn dùng Deck Builder, đổi avatar, bật dark mode, tìm đối thủ D.O.A — bạn không cần gọi URL trực tiếp.
+- **Developer / tích hợp** — tham khảo phần kỹ thuật bên dưới để hiểu endpoint, auth và payload.
+
+## Hướng dẫn sử dụng
+
+Các thao tác sau **tự gọi API** trong nền — bạn chỉ thao tác trên giao diện:
+
+| Bạn làm trên website | API được gọi |
+|----------------------|--------------|
+| Tìm thẻ trong Deck Builder | `/api/deck-catalog` (cần đăng nhập) |
+| Import deck (dán JSON/mã thẻ) | `/api/deck-cards` |
+| Đổi ảnh đại diện trong Cài đặt | `/api/upload` |
+| Bật/tắt giao diện sáng/tối trên menu | `/api/theme` |
+| Tìm đối thủ form D.O.A | `/api/profile/doa-opponents` |
+| Xem deck giải/DOA (preview JSON) | `/api/tournaments/.../deck-preview`, `/api/doa/.../deck-preview` |
+
+### Lưu ý khi dùng giao diện
+
+1. **Deck Builder** — nếu tìm thẻ không ra kết quả, kiểm tra đã đăng nhập; catalog search yêu cầu session.
+2. **Import deck** — dán list trong modal Import; lỗi thẻ không tìm thấy hiện ngay trên builder.
+3. **Avatar** — chọn ảnh nhỏ, đúng định dạng; upload xong avatar header đổi ngay.
+4. **Theme** — toggle trên NavBar, trang không cần tải lại toàn bộ.
+
+## Quy trình thao tác
+
+1. Người chơi thao tác bình thường trên UI — trình duyệt gọi API tương ứng.
+2. Nếu session hết hạn — API cần đăng nhập trả lỗi → UI chuyển về `/login?returnTo=...`.
+3. Developer debug — mở DevTools → tab Network, lọc `/api/` khi tái hiện thao tác trên UI.
+
+## Lưu ý & câu hỏi thường gặp
+
+**Tôi có cần bookmark `/api/...` không?**  
+Không — đây là endpoint phục vụ ứng dụng web, không phải trang người dùng mở trực tiếp.
+
+**Gọi `/api/deck-catalog` báo 401?**  
+Chưa đăng nhập — đăng nhập rồi mở lại Deck Builder.
+
+**Import `/api/deck-cards` trả thiếu thẻ?**  
+Mã thẻ chưa có trong catalog; response có danh sách `missing[]` cho developer, UI builder hiển thị tương ứng.
+
+**Ảnh avatar / asset URL lạ?**  
+Media qua `/avatars/*` và `/api/asset/*` — CDN/proxy R2, tách khỏi layout HTML chính.
+
+**Admin API?**  
+`/api/admin/*` chỉ dành cho khu quản trị (ví dụ form D.O.A admin), không dùng trên trang public.
+
+---
+
+## Thông tin kỹ thuật (Developer)
+
+### Resource routes (ngoài layout HTML)
 
 | URL | File | Auth | Mục đích |
 |-----|------|------|----------|
@@ -15,14 +67,14 @@
 | `/api/asset/*` | `api.asset.$.tsx` | Public | Proxy/serve R2 assets |
 | `/avatars/*` | `avatars.$.tsx` | Public | Avatar URLs |
 
-## Routes trong layout
+### Routes trong layout
 
 | URL | File | Auth | Mục đích |
 |-----|------|------|----------|
 | `/api/theme` | `api.theme.tsx` | Public | POST dark/light → cookie |
 | `/api/upload` | `api.upload.tsx` | Session | Upload avatar → R2 + UPDATE users |
 
-## Quy trình BE — `/api/deck-cards`
+### Quy trình BE — `/api/deck-cards`
 
 ```
 GET ?json=... hoặc ?codes=code1,code2
@@ -33,7 +85,7 @@ GET ?json=... hoặc ?codes=code1,code2
 
 Dùng bởi deck builder import paste.
 
-## Quy trình BE — `/api/deck-catalog`
+### Quy trình BE — `/api/deck-catalog`
 
 ```
 requireUser
@@ -42,14 +94,14 @@ GET set_id, era_id, q, page, supertype
 → JSON paginated cards
 ```
 
-## Quy trình BE — deck-preview
+### Quy trình BE — deck-preview
 
 ```
 Load tournament or DOA deck snapshot for player
 → JSON rows for DeckViewPanel client fetch (nếu dùng)
 ```
 
-## Quy trình BE — `/api/upload`
+### Quy trình BE — `/api/upload`
 
 ```
 1. requireUser (session)
@@ -61,7 +113,7 @@ Load tournament or DOA deck snapshot for player
 
 Profile setting tab gọi từ client.
 
-## Quy trình BE — `/api/theme`
+### Quy trình BE — `/api/theme`
 
 ```
 POST theme=dark|light
@@ -69,7 +121,7 @@ POST theme=dark|light
 → used by root loader
 ```
 
-## Quy trình FE
+### Quy trình FE
 
 ```
 Deck builder: fetcher → /api/deck-catalog khi search
@@ -78,7 +130,7 @@ Profile avatar: FormData POST /api/upload
 NavBar theme toggle: POST /api/theme
 ```
 
-## Lib
+### Lib
 
 - `app/lib/deck-import.server.ts`
 - `app/lib/cards.server.ts`
@@ -89,3 +141,4 @@ NavBar theme toggle: POST /api/theme
 
 - Deck builder: [03-deck-builder.md](./03-deck-builder.md)
 - Profile setting: [04-profile.md](./04-profile.md)
+- Kiến trúc route ngoài layout: [00-architecture.md](./00-architecture.md)
